@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Elantra Drive · Spotify sign-in</title>
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#090e16;color:#e9f1fa;font:15px system-ui,-apple-system,sans-serif;text-align:center;padding:24px}p{color:#8192a7}a{color:#58d7e8}</style>
+</head>
+<body>
+<div><h2 id="t">Returning to your dashboard…</h2><p id="m">Spotify sign-in for ELANTRA // DRIVE.</p></div>
+<script>
+// Spotify only accepts https redirect addresses, and the dashboard lives on the
+// ESP32 at a plain http local address. This page only hands the one-time
+// sign-in code back to that local dashboard. It stores nothing and sends
+// nothing anywhere else.
+(function () {
+  var q = new URLSearchParams(location.search);
+  var t = document.getElementById('t'), m = document.getElementById('m');
+  function fail(msg) { t.textContent = 'Spotify sign-in did not finish'; m.textContent = msg; }
+  var state;
+  try {
+    var s = (q.get('state') || '').replace(/-/g, '+').replace(/_/g, '/');
+    state = JSON.parse(atob(s));
+  } catch (e) { return fail('Missing or damaged sign-in state. Start again from the dashboard.'); }
+  var back;
+  try { back = new URL(state.r); } catch (e) { return fail('Bad return address.'); }
+  // Only return to local-network dashboards (never an outside site).
+  var h = back.hostname;
+  var local = /^(192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+|127\.0\.0\.1|localhost|[a-z0-9-]+\.local)$/i.test(h);
+  if (!local || !/^https?:$/.test(back.protocol)) return fail('Refusing to return to ' + h + ' (not a local dashboard address).');
+  back.pathname = '/'; back.search = ''; back.hash = '';
+  var p = new URLSearchParams();
+  if (q.get('code')) p.set('spotify_code', q.get('code'));
+  if (q.get('error')) p.set('spotify_error', q.get('error'));
+  p.set('spotify_state', q.get('state'));
+  location.replace(back.toString() + '?' + p.toString());
+})();
+</script>
+</body>
+</html>
