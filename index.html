@@ -18,6 +18,11 @@
   var q = new URLSearchParams(location.search);
   var t = document.getElementById('t'), m = document.getElementById('m');
   function fail(msg) { t.textContent = 'Spotify sign-in did not finish'; m.textContent = msg; }
+  if (!q.get('state') && !q.get('code') && !q.get('error')) {
+    t.textContent = 'This page is working ✓';
+    m.textContent = 'It is only used during Spotify sign-in. Open your dashboard and tap CONNECT on the music bar.';
+    return;
+  }
   var state;
   try {
     var s = (q.get('state') || '').replace(/-/g, '+').replace(/_/g, '/');
